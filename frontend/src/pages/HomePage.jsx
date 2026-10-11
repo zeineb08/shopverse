@@ -62,7 +62,7 @@ export default function HomePage() {
               <h1 className="font-display text-5xl lg:text-7xl font-bold text-gray-900 leading-[1.1]">
                 Discover Your{' '}
                 <span className="gradient-text">
-                  Perfect Style
+                  Perfect Shop
                 </span>
               </h1>
 
