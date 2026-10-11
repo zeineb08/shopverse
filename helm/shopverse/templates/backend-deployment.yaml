@@ -2,6 +2,8 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: {{ .Values.backend.deploymentName }}
+  annotations:
+    gitops-test: "v1"
   labels:
     app: shopverse
     component: backend
