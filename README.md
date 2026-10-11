@@ -2,17 +2,6 @@
 
 A production-ready 3-tier e-commerce web application built with React, Go (Fiber), and MySQL, deployed on AWS EKS using Helm charts.
 
-
-
-<img width="1280" height="720" alt="Shopverse project - Thumbnail" src="https://github.com/user-attachments/assets/fd0a3efe-aeb3-48dc-8912-714517580010" />
-
-
-## YouTube Video Link:
-
-```
-https://youtu.be/XQrJrf6pUvk?si=XGsLPOm6YC1AEJFk
-```
-
 ## Architecture:
 
 ```
@@ -80,9 +69,6 @@ https://youtu.be/XQrJrf6pUvk?si=XGsLPOm6YC1AEJFk
 ### Quick Start with Docker Compose
 
 ```bash
-# Clone the repo
-git clone <repo-url> && cd shopverse
-
 # Start all services
 docker-compose up --build
 
@@ -659,8 +645,8 @@ Go to your GitHub repo > Settings > Secrets and variables > Actions, and add:
 | `AWS_REGION`            | e.g., `us-east-1`                                    |
 | `ECR_REGISTRY`          | e.g., `123456789.dkr.ecr.us-east-1.amazonaws.com`    |
 | `EKS_CLUSTER_NAME`      | e.g., `shopverse-cluster`                            |
-| `TF_STATE_BUCKET`       | Root@1234                                            |
-| `MYSQL_ROOT_PASSWORD`   | MySQL root password                                  |
+| `TF_STATE_BUCKET`       | terraform-state-bucket2002                                    |
+| `MYSQL_ROOT_PASSWORD`   |Root@1234                                 |
 | `MYSQL_PASSWORD`        | App@1234                                             |
 | `JWT_SECRET`            | shopverse-secret-key-2024                            |
 
@@ -1109,13 +1095,5 @@ jobs:
           echo ""
           echo "--- Ingress ---"
           kubectl get ingress -n shopverse 2>/dev/null || echo "No ingress configured"
-
-
-
 ```
 
----
-
-## License
-
-MIT
