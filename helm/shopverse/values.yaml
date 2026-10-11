@@ -17,7 +17,7 @@ backend:
   deploymentName: shopverse-backend
   replicas: 2
   image: ""  # backend-image
-  serviceName: shopverse-backend-svc
+  serviceName: backend
   servicePort: 8080
   ingressName: shopverse-backend-ingress
   ingressHost: ""
