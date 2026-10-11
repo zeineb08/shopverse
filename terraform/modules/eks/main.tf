@@ -55,7 +55,7 @@ resource "aws_security_group" "cluster" {
     Name = "${var.cluster_name}-cluster-sg"
   })
 }
-
+#
 # ──────────────────────────────────────────────
 # EKS Cluster
 # ──────────────────────────────────────────────
