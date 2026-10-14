@@ -79,7 +79,7 @@ spec:
     name: letsencrypt-prod
     kind: ClusterIssuer
   dnsNames:
-    - vijaygiduthuri.in
+    - shopverse.zsdevops.site
 EOF
 ```
 
@@ -111,17 +111,17 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(\`vijaygiduthuri.in\`) && PathPrefix(\`/api\`)
+    - match: Host(\`shopverse.zsdevops.site\`) && PathPrefix(\`/api\`)
       kind: Rule
       services:
         - name: shopverse-backend-svc
           port: 8080
-    - match: Host(\`vijaygiduthuri.in\`) && PathPrefix(\`/health\`)
+    - match: Host(\`shopverse.zsdevops.site\`) && PathPrefix(\`/health\`)
       kind: Rule
       services:
         - name: shopverse-backend-svc
           port: 8080
-    - match: Host(\`vijaygiduthuri.in\`)
+    - match: Host(\`shopverse.zsdevops.site\`)
       kind: Rule
       services:
         - name: shopverse-frontend-svc
@@ -156,7 +156,7 @@ spec:
   entryPoints:
     - web
   routes:
-    - match: Host(\`vijaygiduthuri.in\`)
+    - match: Host(\`shopverse.zsdevops.site\`)
       kind: Rule
       middlewares:
         - name: redirect-https
@@ -172,14 +172,14 @@ Test HTTPS is working:
 
 ```bash
 # Check certificate in browser
-https://vijaygiduthuri.in
+https://shopverse.zsdevops.site
 
 # Check from command line
-curl -I https://vijaygiduthuri.in
+curl -I https://shopverse.zsdevops.site
 
 # Verify HTTP redirects to HTTPS
-curl -I http://vijaygiduthuri.in
-# Should return 301 with Location: https://vijaygiduthuri.in
+curl -I http://shopverse.zsdevops.site
+# Should return 301 with Location: https://shopverse.zsdevops.site
 ```
 
 ## Certificate Renewal
@@ -201,7 +201,7 @@ kubectl describe challenge -n shopverse
 ```
 
 Common issues:
-- Domain not pointing to the NLB — verify DNS with `nslookup vijaygiduthuri.in`
+- Domain not pointing to the NLB — verify DNS with `nslookup shopverse.zsdevops.site`
 - Port 80 not open — cert-manager needs HTTP-01 challenge on port 80
 - Traefik not routing `.well-known/acme-challenge` — make sure the HTTP IngressRoute for the domain exists
 
