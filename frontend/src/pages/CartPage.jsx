@@ -26,7 +26,7 @@ export default function CartPage() {
         <div className="w-20 h-20 bg-green-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
           <CheckCircle size={40} className="text-green-500" />
         </div>
-        <h1 className="font-display text-3xl font-bold text-gray-900 mb-2">Order Placed!</h1>
+        <h1 className="font-display text-3xl font-bold text-gray-900 mb-2">Order Placed</h1>
         <p className="text-gray-500">Redirecting to your orders...</p>
       </div>
     )
