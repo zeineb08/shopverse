@@ -1,22 +1,42 @@
-import { useContext } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { Heart, ShoppingCart, Star } from 'lucide-react'
 import { AppContext } from '../App'
 
 export default function ProductCard({ product }) {
   const { user, addToCart, wishlist, toggleWishlist } = useContext(AppContext)
+  const [imageFailed, setImageFailed] = useState(false)
   const isWishlisted = wishlist.some(p => p.id === product.id)
   const discount = product.original_price
     ? Math.round((1 - product.price / product.original_price) * 100)
     : 0
+  const showImage = Boolean(product.image_url) && !imageFailed
+
+  // A product edit can replace the image; retry the new URL instead of
+  // keeping the previous failure state.
+  useEffect(() => {
+    setImageFailed(false)
+  }, [product.image_url])
 
   return (
     <div className="group bg-white rounded-2xl overflow-hidden card-hover border border-gray-100/80">
       <div className={`relative h-52 bg-gradient-to-br ${product.color || 'from-gray-200 to-gray-300'} flex items-center justify-center overflow-hidden`}>
-        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-all duration-300" />
+        {showImage ? (
+          <img
+            src={product.image_url}
+            alt={product.name}
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onError={() => setImageFailed(true)}
+            className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          />
+        ) : (
+          <span className="text-7xl group-hover:scale-110 transition-transform duration-500 drop-shadow-lg">
+            {product.emoji || '🛍️'}
+          </span>
+        )}
 
-        <span className="text-7xl group-hover:scale-110 transition-transform duration-500 drop-shadow-lg">
-          {product.emoji || '🛍️'}
-        </span>
+        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-all duration-300" />
 
         {product.badge && (
           <span className="absolute top-3 left-3 bg-white/95 backdrop-blur-sm text-xs font-bold px-3 py-1.5 rounded-full text-gray-800 shadow-sm">

@@ -43,6 +43,8 @@ func Register(c *fiber.Ctx) error {
 		Name:         req.Name,
 		Email:        req.Email,
 		PasswordHash: string(hashedPassword),
+		Role:         models.RoleClient,
+		IsActive:     true,
 	}
 
 	if result := database.DB.Create(&user); result.Error != nil {
@@ -52,7 +54,7 @@ func Register(c *fiber.Ctx) error {
 		})
 	}
 
-	token, err := middleware.GenerateToken(user.ID, user.Email)
+	token, err := middleware.GenerateToken(user.ID, user.Email, user.Role)
 	if err != nil {
 		log.Printf("Error generating token: %v", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -93,7 +95,13 @@ func Login(c *fiber.Ctx) error {
 		})
 	}
 
-	token, err := middleware.GenerateToken(user.ID, user.Email)
+	if !user.IsActive {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+			"error": "This account has been deactivated by an administrator",
+		})
+	}
+
+	token, err := middleware.GenerateToken(user.ID, user.Email, user.Role)
 	if err != nil {
 		log.Printf("Error generating token: %v", err)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{

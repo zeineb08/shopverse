@@ -55,8 +55,12 @@ func main() {
 
 	products := api.Group("/products")
 	products.Get("/", handlers.GetProducts)
+	// Keep /events before /:id so "events" is not treated as a product ID.
+	products.Get("/events", handlers.ProductEvents)
 	products.Get("/:id", handlers.GetProduct)
-	products.Post("/", middleware.Protected(), handlers.CreateProduct)
+	// Product mutation is now restricted to administrators; previously any
+	// logged-in user could create products.
+	products.Post("/", middleware.Protected(), middleware.AdminOnly(), handlers.CreateProduct)
 
 	cart := api.Group("/cart", middleware.Protected())
 	cart.Get("/", handlers.GetCart)
@@ -67,6 +71,27 @@ func main() {
 	orders := api.Group("/orders", middleware.Protected())
 	orders.Get("/", handlers.GetOrders)
 	orders.Post("/", handlers.CreateOrder)
+
+	// ── Admin dashboard: restricted to authenticated admins ──
+	admin := api.Group("/admin", middleware.Protected(), middleware.AdminOnly())
+	admin.Get("/stats", handlers.GetAdminStats)
+
+	adminProducts := admin.Group("/products")
+	adminProducts.Get("/", handlers.GetAdminProducts)
+	adminProducts.Post("/", handlers.CreateAdminProduct)
+	adminProducts.Put("/:id", handlers.UpdateAdminProduct)
+	adminProducts.Delete("/:id", handlers.DeleteAdminProduct)
+
+	adminCustomers := admin.Group("/customers")
+	adminCustomers.Get("/", handlers.GetAdminCustomers)
+	adminCustomers.Get("/:id", handlers.GetAdminCustomer)
+	adminCustomers.Put("/:id", handlers.UpdateAdminCustomer)
+	adminCustomers.Put("/:id/active", handlers.SetAdminCustomerActive)
+
+	adminOrders := admin.Group("/orders")
+	adminOrders.Get("/", handlers.GetAdminOrders)
+	adminOrders.Get("/:id", handlers.GetAdminOrder)
+	adminOrders.Put("/:id/status", handlers.UpdateAdminOrderStatus)
 
 	port := os.Getenv("PORT")
 	if port == "" {

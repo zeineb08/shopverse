@@ -5,11 +5,16 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/shopverse/backend/internal/database"
+	"github.com/shopverse/backend/internal/events"
 	"github.com/shopverse/backend/internal/models"
 )
 
 func GetProducts(c *fiber.Ctx) error {
 	var products []models.Product
+
+	// The catalog is live data: never let a browser or intermediary serve a
+	// cached copy after an admin changes a product.
+	c.Set("Cache-Control", "no-store")
 
 	query := database.DB
 
@@ -33,6 +38,8 @@ func GetProducts(c *fiber.Ctx) error {
 
 func GetProduct(c *fiber.Ctx) error {
 	id := c.Params("id")
+
+	c.Set("Cache-Control", "no-store")
 
 	var product models.Product
 	if result := database.DB.First(&product, id); result.Error != nil {
@@ -64,6 +71,8 @@ func CreateProduct(c *fiber.Ctx) error {
 			"error": "Failed to create product",
 		})
 	}
+
+	events.PublishProductChange(events.ProductCreated, product.ID)
 
 	return c.Status(fiber.StatusCreated).JSON(product)
 }

@@ -1,6 +1,5 @@
 import { useState, useEffect, createContext, useCallback } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
-import axios from 'axios'
 import Navbar from './components/Navbar'
 import CartSidebar from './components/CartSidebar'
 import AuthPage from './pages/AuthPage'
@@ -9,20 +8,14 @@ import ProductsPage from './pages/ProductsPage'
 import CartPage from './pages/CartPage'
 import OrdersPage from './pages/OrdersPage'
 import WishlistPage from './pages/WishlistPage'
-
-const API_URL = import.meta.env.VITE_API_URL || ''
+import AdminLayout from './admin/AdminLayout'
+import AdminDashboard from './admin/pages/AdminDashboard'
+import AdminProducts from './admin/pages/AdminProducts'
+import AdminCustomers from './admin/pages/AdminCustomers'
+import AdminOrders from './admin/pages/AdminOrders'
+import { api } from './api'
 
 export const AppContext = createContext()
-
-const api = axios.create({ baseURL: API_URL })
-
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token')
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
-  return config
-})
 
 function App() {
   const [user, setUser] = useState(null)
@@ -113,6 +106,14 @@ function App() {
     })
   }
 
+  // Guard: only authenticated administrators may reach the admin dashboard.
+  // Regular clients and visitors are redirected to the home page.
+  const AdminRoute = ({ children }) => {
+    if (!user) return <Navigate to="/auth" replace />
+    if (user.role !== 'admin') return <Navigate to="/" replace />
+    return children
+  }
+
   const cartTotal = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0)
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0)
 
@@ -142,6 +143,12 @@ function App() {
             <Route path="/cart" element={user ? <CartPage /> : <Navigate to="/auth" />} />
             <Route path="/orders" element={user ? <OrdersPage /> : <Navigate to="/auth" />} />
             <Route path="/wishlist" element={<WishlistPage />} />
+            <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
+              <Route index element={<AdminDashboard />} />
+              <Route path="products" element={<AdminProducts />} />
+              <Route path="customers" element={<AdminCustomers />} />
+              <Route path="orders" element={<AdminOrders />} />
+            </Route>
           </Routes>
         </main>
       </div>

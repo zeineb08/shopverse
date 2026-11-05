@@ -1,8 +1,9 @@
-import { useState, useEffect, useContext } from 'react'
+import { useState, useEffect, useCallback, useContext } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Sparkles, Truck, Shield, RefreshCw, Star, Zap, Crown, TrendingUp } from 'lucide-react'
 import { AppContext } from '../App'
 import ProductCard from '../components/ProductCard'
+import useProductSync from '../hooks/useProductSync'
 
 const CATEGORIES = [
   { name: 'Electronics', emoji: '🔌', color: 'from-blue-500 to-indigo-600', count: '50+ items' },
@@ -25,19 +26,23 @@ export default function HomePage() {
   const [featured, setFeatured] = useState([])
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        const res = await api.get('/api/products')
-        setFeatured((res.data || []).slice(0, 8))
-      } catch {
-        setFeatured([])
-      } finally {
-        setLoading(false)
-      }
+  const fetchProducts = useCallback(async ({ background = false } = {}) => {
+    if (!background) setLoading(true)
+    try {
+      const res = await api.get('/api/products')
+      setFeatured((res.data || []).slice(0, 8))
+    } catch {
+      if (!background) setFeatured([])
+    } finally {
+      if (!background) setLoading(false)
     }
-    fetchProducts()
   }, [api])
+
+  useEffect(() => {
+    fetchProducts()
+  }, [fetchProducts])
+
+  useProductSync(() => fetchProducts({ background: true }))
 
   const features = [
     { icon: Truck, title: 'Free Shipping', desc: 'On orders over $50', color: 'text-blue-600 bg-blue-50' },

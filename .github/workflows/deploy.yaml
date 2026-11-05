@@ -46,6 +46,10 @@ jobs:
       - name: Run frontend lint
         working-directory: ./frontend
         run: npx eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0 --config .eslintrc.cjs
+
+      - name: Run frontend tests
+        working-directory: ./frontend
+        run: npm test
   # ──────────────────────────────────────────────
   # Stage 2: Security Scan
   # ──────────────────────────────────────────────

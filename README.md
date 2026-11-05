@@ -42,20 +42,87 @@ A production-ready 3-tier e-commerce web application built with React, Go (Fiber
 
 ## API Endpoints
 
-| Method | Endpoint            | Auth     | Description             |
-|--------|---------------------|----------|-------------------------|
-| POST   | /api/auth/register  | No       | Register new user       |
-| POST   | /api/auth/login     | No       | Login, returns JWT      |
-| GET    | /api/products       | No       | List products           |
-| GET    | /api/products/:id   | No       | Get single product      |
-| POST   | /api/products       | JWT      | Create product (admin)  |
-| GET    | /api/cart           | JWT      | Get user's cart         |
-| POST   | /api/cart           | JWT      | Add item to cart        |
-| PUT    | /api/cart/:id       | JWT      | Update cart item qty    |
-| DELETE | /api/cart/:id       | JWT      | Remove cart item        |
-| GET    | /api/orders         | JWT      | Get user's orders       |
-| POST   | /api/orders         | JWT      | Place order from cart   |
-| GET    | /health             | No       | Health check            |
+| Method | Endpoint            | Auth      | Description             |
+|--------|---------------------|-----------|-------------------------|
+| POST   | /api/auth/register  | No        | Register new user       |
+| POST   | /api/auth/login     | No        | Login, returns JWT      |
+| GET    | /api/products       | No        | List products           |
+| GET    | /api/products/events| No        | Live product change SSE |
+| GET    | /api/products/:id   | No        | Get single product      |
+| POST   | /api/products       | JWT+Admin | Create product (admin)  |
+| GET    | /api/cart           | JWT       | Get user's cart         |
+| POST   | /api/cart           | JWT       | Add item to cart        |
+| PUT    | /api/cart/:id       | JWT       | Update cart item qty    |
+| DELETE | /api/cart/:id       | JWT       | Remove cart item        |
+| GET    | /api/orders         | JWT       | Get user's orders       |
+| POST   | /api/orders         | JWT       | Place order from cart   |
+| GET    | /health             | No        | Health check            |
+
+### Admin dashboard endpoints (JWT + admin role required)
+
+The dashboard lives at `/admin` in the frontend (English UI: Dashboard, Products, Customers, Orders).
+
+| Method | Endpoint                        | Description                         |
+|--------|---------------------------------|-------------------------------------|
+| GET    | /api/admin/stats                | Dashboard statistics                |
+| GET    | /api/admin/products             | List/search products (paginated)    |
+| POST   | /api/admin/products             | Create product                      |
+| PUT    | /api/admin/products/:id         | Update product                      |
+| DELETE | /api/admin/products/:id         | Delete product (blocked if ordered) |
+| GET    | /api/admin/customers            | List/search customers               |
+| GET    | /api/admin/customers/:id        | Customer details + order history    |
+| PUT    | /api/admin/customers/:id        | Update customer (name, email, role) |
+| PUT    | /api/admin/customers/:id/active | Activate / deactivate account       |
+| GET    | /api/admin/orders               | List/filter orders (paginated)      |
+| GET    | /api/admin/orders/:id           | Order details                       |
+| PUT    | /api/admin/orders/:id/status    | Update order status                 |
+
+---
+
+## Admin Dashboard
+
+An English-language admin dashboard is available at **`/admin`** (link shown in the navbar only for admin accounts).
+
+### Features
+
+- **Dashboard** - statistics (products, customers, orders, revenue, pending orders, low stock) and 5 most recent orders.
+- **Product management** - list, search, category filter, pagination, create/edit form with validation (name, category, price and stock), delete with confirmation. A product referenced by past orders cannot be deleted (HTTP 409).
+- **Customer management** - list and search by name/email, role filter, order count and amount spent per customer, detail view with order history, update (name/email/role), activate/deactivate accounts. Deactivated accounts can no longer log in. An admin cannot deactivate or edit their own account.
+- **Order management** - list, search (customer, email, order number), status filter, detail view with items, status update (pending / confirmed / shipped / delivered / cancelled). Cancelled orders become frozen.
+- Loading skeletons, empty states, error states with retry, toast notifications, and English labels and messages throughout.
+
+### Live product synchronization
+
+The storefront and the admin dashboard read products from the same database through `/api/products`. Admin create/update/delete operations publish a catalog event over Server-Sent Events at `GET /api/products/events`; open storefront pages re-fetch immediately when the event arrives. A 10-second polling fallback and a refresh on tab focus keep clients current when SSE is unavailable or when a multi-replica deployment delivers the event to another backend instance. Admin mutations also send a same-browser BroadcastChannel/localStorage signal, so an already-open catalogue tab updates even if a proxy blocks SSE. Nginx serves `index.html` with `no-cache`, so a rebuilt frontend bundle is picked up on the next page load.
+
+### Admin account bootstrap
+
+The first admin account is created automatically on backend startup if no admin exists yet. Configure it via environment variables (defaults shown):
+
+```
+ADMIN_EMAIL=admin@shopverse.com
+ADMIN_PASSWORD=admin123
+```
+
+Log in with those credentials at `/auth`, then open `/admin`.
+
+### Security model
+
+- Frontend: the `/admin` route tree is guarded by a client-side `AdminRoute` check (`user.role === 'admin'`), and the dashboard link only appears for admins.
+- Backend: every `/api/admin/*` endpoint is protected by `middleware.Protected()` (JWT) chained with `middleware.AdminOnly()` (role claim inside the JWT). Regular clients receive **403**, anonymous visitors **401**. A regular logged-in user can no longer access `POST /api/products` (now admin-only).
+- Changing a user's `role` requires an admin call (`PUT /api/admin/customers/:id` with `{"role": "admin"}`); new registrations always get the `client` role.
+
+### Database changes (automatic migration)
+
+`GORM AutoMigrate` applies these changes on startup - no manual SQL migration is needed, and existing data is preserved:
+
+- `users.role` (default `client`), `users.is_active` (default `true`)
+- `products.description`, `products.stock` (default `0`), `products.image_url`
+
+### Tests
+
+- **Backend** (`go test ./...` from `backend/`): middleware tests (admin-only access control: 401 anonymous / 403 client / 200 admin) and handler tests (product CRUD + validation, deactivation, order status transitions, stats) against an in-memory SQLite database.
+- **Frontend** (`npm test` from `frontend/`, Vitest + Testing Library): helpers (`formatPrice`, `formatDate`, order statuses), `Pagination` and `ConfirmDialog` components.
 
 ---
 

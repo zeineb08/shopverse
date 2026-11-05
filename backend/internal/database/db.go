@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/shopverse/backend/internal/models"
+	"golang.org/x/crypto/bcrypt"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -26,8 +27,13 @@ func Connect() {
 
 	var err error
 	for i := 1; i <= 10; i++ {
+		// DisableForeignKeyConstraintWhenMigrating: the production schema does
+		// not have database-level FKs on every relation (e.g. orders.user_id),
+		// and creating/dropping FK constraints on ALTER would crash startup.
+		// Associations are still fully supported at the application level.
 		DB, err = gorm.Open(mysql.Open(dsn), &gorm.Config{
-			Logger: logger.Default.LogMode(logger.Info),
+			Logger:                                   logger.Default.LogMode(logger.Info),
+			DisableForeignKeyConstraintWhenMigrating: true,
 		})
 		if err == nil {
 			break
@@ -54,6 +60,40 @@ func Connect() {
 
 	log.Println("Database migrated successfully")
 	seedProducts()
+	seedAdmin()
+}
+
+// seedAdmin creates the default administrator account used to access the
+// admin dashboard. Credentials come from the ADMIN_EMAIL / ADMIN_PASSWORD
+// environment variables, with safe defaults for local development.
+func seedAdmin() {
+	email := getEnv("ADMIN_EMAIL", "admin@shopverse.com")
+	password := getEnv("ADMIN_PASSWORD", "admin123")
+
+	var count int64
+	DB.Model(&models.User{}).Where("role = ?", models.RoleAdmin).Count(&count)
+	if count > 0 {
+		return
+	}
+
+	hashed, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		log.Printf("Warning: could not hash admin password: %v", err)
+		return
+	}
+
+	admin := models.User{
+		Name:         "Administrator",
+		Email:        email,
+		PasswordHash: string(hashed),
+		Role:         models.RoleAdmin,
+		IsActive:     true,
+	}
+	if result := DB.Create(&admin); result.Error != nil {
+		log.Printf("Warning: could not create default admin: %v", result.Error)
+		return
+	}
+	log.Printf("Default admin created: %s", email)
 }
 
 func seedProducts() {

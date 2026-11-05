@@ -1,7 +1,8 @@
-import { useState, useEffect, useContext } from 'react'
+import { useState, useEffect, useCallback, useRef, useContext } from 'react'
 import { Search, SlidersHorizontal, Package } from 'lucide-react'
 import { AppContext } from '../App'
 import ProductCard from '../components/ProductCard'
+import useProductSync from '../hooks/useProductSync'
 
 const CATEGORIES = ['All', 'Electronics', 'Clothing', 'Accessories', 'Food & Drinks', 'Sports', 'Home & Living']
 
@@ -12,26 +13,32 @@ export default function ProductsPage() {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('All')
   const [sortBy, setSortBy] = useState('default')
+  const requestIdRef = useRef(0)
+
+  const fetchProducts = useCallback(async ({ background = false } = {}) => {
+    const requestId = ++requestIdRef.current
+    if (!background) setLoading(true)
+
+    try {
+      const params = {}
+      if (category !== 'All') params.category = category
+      if (search) params.search = search
+      const res = await api.get('/api/products', { params })
+      if (requestId === requestIdRef.current) setProducts(res.data || [])
+    } catch {
+      // Keep the current catalog visible when a background refresh fails.
+      if (requestId === requestIdRef.current && !background) setProducts([])
+    } finally {
+      if (requestId === requestIdRef.current && !background) setLoading(false)
+    }
+  }, [api, search, category])
 
   useEffect(() => {
-    const fetchProducts = async () => {
-      setLoading(true)
-      try {
-        const params = {}
-        if (category !== 'All') params.category = category
-        if (search) params.search = search
-        const res = await api.get('/api/products', { params })
-        setProducts(res.data || [])
-      } catch {
-        setProducts([])
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    const debounce = setTimeout(fetchProducts, 300)
+    const debounce = setTimeout(() => fetchProducts(), 300)
     return () => clearTimeout(debounce)
-  }, [api, search, category])
+  }, [fetchProducts])
+
+  useProductSync(() => fetchProducts({ background: true }))
 
   const sorted = [...products].sort((a, b) => {
     if (sortBy === 'price-low') return a.price - b.price

@@ -6,13 +6,14 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/shopverse/backend/internal/database"
 	"github.com/shopverse/backend/internal/models"
+	"gorm.io/gorm"
 )
 
 func GetOrders(c *fiber.Ctx) error {
 	userID := c.Locals("userID").(uint)
 
 	var orders []models.Order
-	if result := database.DB.Preload("Items.Product").Where("user_id = ?", userID).Order("created_at DESC").Find(&orders); result.Error != nil {
+	if result := database.DB.Preload("Items.Product").Preload("User").Where("user_id = ?", userID).Order("created_at DESC").Find(&orders); result.Error != nil {
 		log.Printf("Error fetching orders: %v", result.Error)
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "Failed to fetch orders",
@@ -67,6 +68,20 @@ func CreateOrder(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "Failed to create order",
 		})
+	}
+
+	// Decrement product stock for each ordered item. Products with unlimited
+	// (zero) stock are skipped so seeded catalog items keep working.
+	for _, item := range cartItems {
+		if item.Product.Stock <= 0 {
+			continue
+		}
+		if result := tx.Model(&models.Product{}).
+			Where("id = ? AND stock >= ?", item.ProductID, item.Quantity).
+			Update("stock", gorm.Expr("stock - ?", item.Quantity)); result.Error != nil || result.RowsAffected == 0 {
+			// Stock update is best-effort: never block an order because of it.
+			log.Printf("Warning: could not decrement stock for product %d: %v", item.ProductID, result.Error)
+		}
 	}
 
 	if result := tx.Where("user_id = ?", userID).Delete(&models.CartItem{}); result.Error != nil {

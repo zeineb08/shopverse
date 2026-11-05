@@ -1,6 +1,6 @@
 import { useContext, useState, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { ShoppingCart, Heart, User, LogOut, Menu, X, Package, Store } from 'lucide-react'
+import { ShoppingCart, Heart, User, LogOut, Menu, X, Package, Store, LayoutDashboard } from 'lucide-react'
 import { AppContext } from '../App'
 
 export default function Navbar() {
@@ -56,6 +56,19 @@ export default function Navbar() {
                 {link.label}
               </Link>
             ))}
+            {user?.role === 'admin' && (
+              <Link
+                to="/admin"
+                className={`flex items-center space-x-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                  isActive('/admin') || location.pathname.startsWith('/admin')
+                    ? 'bg-purple-50 text-purple-700'
+                    : 'text-purple-600 hover:bg-purple-50'
+                }`}
+              >
+                <LayoutDashboard size={16} />
+                <span>Admin</span>
+              </Link>
+            )}
           </div>
 
           <div className="flex items-center space-x-1">
@@ -126,6 +139,9 @@ export default function Navbar() {
           <Link to="/products" onClick={() => setMobileOpen(false)} className={`block py-2.5 px-3 rounded-lg font-medium ${isActive('/products') ? 'bg-primary-50 text-primary-700' : 'text-gray-600'}`}>Products</Link>
           {user && (
             <Link to="/orders" onClick={() => setMobileOpen(false)} className={`block py-2.5 px-3 rounded-lg font-medium ${isActive('/orders') ? 'bg-primary-50 text-primary-700' : 'text-gray-600'}`}>Orders</Link>
+          )}
+          {user?.role === 'admin' && (
+            <Link to="/admin" onClick={() => setMobileOpen(false)} className={`block py-2.5 px-3 rounded-lg font-medium text-purple-600 ${isActive('/admin') ? 'bg-purple-50' : ''}`}>Admin Dashboard</Link>
           )}
           {user ? (
             <button onClick={() => { handleLogout(); setMobileOpen(false); }} className="block w-full text-left py-2.5 px-3 rounded-lg text-red-500 font-medium">

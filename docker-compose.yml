@@ -32,6 +32,8 @@ services:
       DB_PASSWORD: shopverse123
       JWT_SECRET: local-dev-jwt-secret-key
       FRONTEND_ORIGIN: http://localhost:3000
+      ADMIN_EMAIL: admin@shopverse.com
+      ADMIN_PASSWORD: admin123
     depends_on:
       mysql:
         condition: service_healthy
@@ -41,7 +43,10 @@ services:
     build:
       context: ./frontend
       args:
-        VITE_API_URL: http://localhost:8080
+        # Empty means the browser calls /api on the same origin and nginx
+        # proxies it. This keeps the app working from any host (not only
+        # localhost) and lets the SSE endpoint stream through nginx.
+        VITE_API_URL: ""
     container_name: shopverse-frontend
     ports:
       - "3000:80"
